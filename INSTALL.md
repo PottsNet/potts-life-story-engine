@@ -33,3 +33,5 @@ Replace the module folder with the previous working version. The module does not
 ## Optional companion updates
 
 For the cleanest combined presentation, use Potts Historical Facts 1.1.1, Potts Fact Ages 1.0.1 and Potts Relationship Context 0.1.1 or later. These remain separate modules and should be installed from their own release ZIP files. Potts Biography continues to work when any of them are absent.
+
+For the optional AI-written narrative introduced in 1.0.0-rc.15, install and enable **Potts AI Genealogy Assistant 0.1.0-alpha.28 or later (alpha.29+ for historical-setting prose)** and configure its hosted provider/API key. No AI module is required for the normal deterministic Biography.

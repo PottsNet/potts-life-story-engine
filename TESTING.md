@@ -131,3 +131,93 @@ Test an individual with two or more spouse families and children in each family.
 - the total number of unique children is stated separately;
 - the chapter title uses “Marriages and family” where appropriate; and
 - the narrative does not say that the first spouse had all children.
+
+
+## 1.0.0-rc.15 optional AI narrative
+
+- Confirm signed-out visitors never see the Generate AI life story control.
+- Confirm a logged-in member sees the control only when Potts AI Genealogy Assistant alpha.28+ is enabled/configured and its privacy policy permits the subject.
+- Confirm Biography discovers the AI Assistant when webtrees still registers it under the legacy `webtrees-ai-assistant` internal module name.
+- Confirm opening/reloading Biography without pressing the button creates no AI request.
+- Generate a deceased person's narrative and compare every factual statement with the supporting structured records below it.
+- Confirm uncited tree facts use cautious wording rather than being silently presented as proven.
+- Confirm duplicate family links with the same displayed name are described cautiously.
+- Confirm the generated narrative contains no Markdown heading/link artefacts or HTML entities such as `&#x20;`/`&#xA0;`.
+- Confirm a provider failure leaves the deterministic Biography intact.
+- Confirm living-person generation is unavailable when cloud living-person access is disabled.
+- Confirm an unapproved generated draft disappears on a fresh page load; only an administrator-approved narrative persists from rc.8 onward.
+
+
+## rc.8 approved AI narrative
+
+- As an administrator, generate a draft and confirm **Approve and publish this story** appears only after a successful generation with an evidence fingerprint.
+- Publish the draft and reload; confirm the approved narrative appears with **Evidence current**.
+- Generate another draft and confirm the approved narrative remains unchanged until **Replace approved story with this draft** is pressed.
+- Change a structured fact/source that is part of the AI story packet; as administrator confirm the old narrative shows **Tree evidence changed**.
+- With a lower-privilege visitor whose visible packet differs, confirm the mismatched saved narrative is not shown.
+- Confirm publication is refused if the evidence changes between generation and approval.
+- Confirm **Remove approved AI story** removes only the saved narrative and does not alter GEDCOM data.
+
+## rc.20 approved-story fingerprint checks
+
+- A newly validated manual ChatGPT story reports evidence fingerprint version 4 and can be approved.
+- Reloading the Biography without genealogy/source changes keeps the approved story current.
+- Changing Historical Facts visitor selection/language or other Biography presentation state does not by itself stale a v4 story.
+- Changing privacy-visible personal/family/source-note evidence changes the v4 fingerprint and continues to fail closed for visitors.
+- An older stale v1-v3 approved story can be rebound only through the administrator-only **Revalidate approved story** action and only when the deterministic validator succeeds.
+- Revalidation does not modify the approved narrative text or the GEDCOM.
+## rc.21 signed-out approved-story checks
+
+- Install Potts AI Genealogy Assistant alpha.45 before Potts Biography rc.21.
+- Revalidate an existing hosted Groq/OpenAI story and confirm it is rebound to fingerprint v5 only after the deterministic validator passes.
+- Revalidate an existing manual ChatGPT story and confirm it is rebound to fingerprint v6 only after the deterministic validator passes.
+- After publish/revalidation, confirm the administrator notice explicitly says whether the narrative-authorising evidence matches the signed-out visitor view.
+- With identical public structured genealogy, confirm citation/source-record/media visibility differences alone do not hide a v5 hosted story.
+- For a manual ChatGPT story, make an authorised source-note detail non-public and confirm the v6 story remains withheld from signed-out visitors.
+- Make a personal/family fact used by either story non-public and confirm the approved story remains fail-closed for signed-out visitors.
+- Confirm revalidation changes neither the approved prose nor GEDCOM data.
+
+
+## rc.22 revalidation visibility check
+
+- With an approved story that is current for the signed-in administrator, confirm **Revalidate approved story** is still displayed.
+- Run revalidation and confirm the existing prose is unchanged and the result reports whether the narrative-authorising evidence matches the signed-out visitor view.
+- Confirm stale/unverified approved stories still show the same action.
+- Confirm non-administrators never see the revalidation action.
+
+
+## rc.23 public-safe certification
+
+- Install Potts AI Genealogy Assistant alpha.46 before Potts Biography rc.23.
+- With Beryl Mayo Watson or another deceased public individual whose approved story is visible to an administrator but hidden signed out, run **Revalidate approved story**.
+- Confirm the administrator notice says the same prose passed signed-out validation and received a public-safe fingerprint.
+- Sign out, reload the individual and confirm the approved AI/ChatGPT narrative appears instead of only the deterministic fallback.
+- Sign back in and confirm the approved prose is unchanged.
+- Make an unrelated administrator-only relative/fact invisible to the public and confirm a hosted v5 story that does not mention it can remain public-certified.
+- Make a private-only relative/fact that the prose actually mentions and confirm public certification is withheld.
+- For manual ChatGPT v6, make an authorised source-note/transcription excerpt non-public and confirm public certification remains fail-closed.
+- Change public evidence used by the story and confirm the stored public fingerprint no longer matches and signed-out visitors fall back to the deterministic Biography.
+- Confirm no AI provider request occurs during revalidation, public certification or ordinary book/page rendering.
+
+## rc.24 administrator public-display override
+
+- Use an approved story for a deceased individual who is visible to signed-out visitors but whose automatic public certification is withheld.
+- Confirm administrators see **Public display override** and non-administrators never see the control.
+- Confirm the enable form requires the explicit acknowledgement checkbox.
+- Enable the override and confirm the administrator sees **Public display override active**.
+- Sign out and confirm the approved story is displayed even though no public-safe fingerprint exists.
+- Confirm the individual's normal webtrees privacy still applies; an individual hidden from signed-out visitors cannot be made public by the override.
+- Change evidence that participates in the administrator fingerprint without revalidating and confirm the override no longer exposes the approved story to signed-out visitors.
+- Revalidate the story and confirm the previous override is cleared. If public certification is still withheld, confirm a fresh acknowledgement is required before enabling the override again.
+- Remove the override and confirm signed-out display returns to the automatic certification/fallback behaviour.
+- Replace the approved story and confirm the previous story's override is not inherited.
+- Confirm no GEDCOM record, fact privacy setting, source/media restriction or AI provider configuration is changed by enabling or removing the override.
+
+## rc.25 public-override signed-out guard
+
+- Enable an override for an approved story that automatic public certification withheld, then sign out and confirm the approved narrative is rendered when the individual itself is public.
+- Confirm the signed-out request does not need to reproduce an administrator AI fingerprint.
+- After enabling a new rc.25 override, change guarded subject/family/source evidence and confirm the override fails closed until the administrator revalidates/re-enables it.
+- Upgrade a stored rc.24 override and confirm it is honoured for the exact approved story; confirm the administrator UI labels it as legacy and recommends remove/re-enable to gain the rc.25 guard.
+- Confirm revalidation and replacement clear both the override flag and its guard fields.
+- Confirm no private GEDCOM/source text from the guard is rendered or stored in the override record beyond the SHA-256 digest.

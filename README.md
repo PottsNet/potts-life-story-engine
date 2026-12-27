@@ -2,7 +2,7 @@
 
 Potts Biography is a privacy-aware individual-page tab for webtrees. It transforms the genealogy records visible to each visitor into a readable, illustrated life story with chapters, ages, historical context, research notes and intelligently placed media.
 
-**Release:** 1.0.0-rc.6  
+**Release:** 1.0.0-rc.23  
 **Compatibility:** webtrees 2.2.x  
 **PHP:** the same supported PHP versions as the installed webtrees 2.2 release
 
@@ -20,7 +20,7 @@ The internal module folder and PHP namespace remain `potts_life_story_engine` an
 - Turning points, story highlights and chapter transitions
 - Responsive phone, tablet, desktop and print layouts
 - Read-only presentation that leaves editing in webtrees Facts and events
-- No AI service, telemetry or external genealogy-data transfer
+- Optional on-demand AI-written life story through Potts AI Genealogy Assistant; the deterministic Biography remains the fallback
 
 ## Installation
 
@@ -42,6 +42,12 @@ For upgrades and rollback instructions, see `INSTALL.md`.
 Administrators may optionally disable Album or Potts Fact Ages when Potts Biography already provides the desired visitor-facing presentation.
 
 
+## Optional AI-written narrative
+
+Potts Biography 1.0.0-rc.17 can use **Potts AI Genealogy Assistant 0.1.0-alpha.28 or later** as an optional narrative engine. **Alpha.29 or later** enables the historical-setting enhancement and v2 evidence fingerprint. The integration is deliberately on demand: opening a Biography tab never creates an AI request. When a logged-in member presses **Generate AI life story**, Biography asks the enabled AI module to prepare a privacy-filtered structured story packet and turn it into richer prose.
+
+The AI module remains responsible for provider selection, API keys, model settings and living-person cloud policy. Biography does not read or duplicate those settings. Free-text NOTE contents are not supplied to hosted AI in this integration. The generated prose is displayed in the current page only and is not written to the GEDCOM or persisted by Biography. If the AI module is absent, disabled, unconfigured, unavailable or blocked by privacy settings, the existing deterministic Biography continues normally.
+
 ## Optional companion modules
 
 Potts Biography has no hard dependency on another Potts module. It continues to generate biographies when the companion modules below are absent.
@@ -50,29 +56,6 @@ Potts Biography has no hard dependency on another Potts module. It continues to 
 - **Potts Fact Ages 1.0.1 or later** is recommended when both modules are enabled because it excludes Biography cards from its title-tile age enhancer.
 - **Potts Relationship Context 0.1.1 or later** is recommended because it keeps the overall relationship summary while excluding Biography cards from fact-level label injection.
 - **Potts Modern Theme** is optional. Biography includes its own responsive styling and should also work with standard webtrees themes.
-
-## More PottsNet webtrees modules
-
-Potts Biography is one of a growing collection of webtrees modules published by PottsNet. Each module is maintained and released separately, so administrators can install only the features they need.
-
-### Presentation and storytelling
-
-- [Potts Modern Theme](https://github.com/PottsNet/potts-modern-theme) — a modern, responsive heritage theme for webtrees 2.2.
-- [Potts Family Books](https://github.com/PottsNet/potts-family-books) — creates and publishes family-history books with chapters, images and genealogy links.
-
-### Research and historical context
-
-- [Potts Historical Facts](https://github.com/PottsNet/potts-historical-facts) — displays sourced regional historical events alongside an individual’s lifetime.
-- [Potts Fact Ages](https://github.com/PottsNet/potts_fact_ages) — adds age-at-event labels to facts, events and historical events.
-- [Potts Relationship Context](https://github.com/PottsNet/potts_relationship_context) — shows how individuals and associated people are related to a selected reference person.
-
-### Site administration and engagement
-
-- [Potts SEO Helper](https://github.com/PottsNet/potts-seo-helper) — provides genealogy-focused metadata, sitemap and robots.txt support.
-- [Potts On This Day Email](https://github.com/PottsNet/potts_on_this_day_email) — sends scheduled family-history anniversary emails.
-- [Potts Admin Shortcuts](https://github.com/PottsNet/potts-admin-shortcuts) — adds convenient administrator links to the webtrees My page dashboard.
-
-Browse all currently published projects on the [PottsNet GitHub repositories page](https://github.com/PottsNet?tab=repositories).
 
 ## Preferred names
 
@@ -97,7 +80,7 @@ Undated, unattached media remains visible in **Photographs and keepsakes** witho
 
 ## Privacy and security
 
-Potts Biography uses webtrees records and native media rendering. It follows the visibility decisions already made by webtrees and does not create a separate genealogy database. It does not send genealogy data to AI services, analytics services or third-party APIs. See `PRIVACY.md` and `SECURITY.md`.
+Potts Biography uses webtrees records and native media rendering. It follows the visibility decisions already made by webtrees and does not create a separate genealogy database. Normal Biography rendering is local. The optional **Generate AI life story** action can send a privacy-filtered structured story packet to the provider configured in Potts AI Genealogy Assistant, but only after a logged-in member deliberately requests it. Hosted-AI story mode excludes free-text NOTE contents and honours the AI module's living-person cloud setting. See `PRIVACY.md` and `SECURITY.md`.
 
 The standard custom-module version check may request `latest-version.txt` from the GitHub repository when an administrator opens module-management pages. No genealogy data is included in that request.
 
@@ -116,7 +99,7 @@ The module implements the webtrees custom-module version and update interfaces. 
 - upload the prepared release asset ZIP
 - keep the top-level folder named `potts_life_story_engine`
 - publish `latest-version.txt` in the repository root
-- use semantic version tags such as `v1.0.0-rc.6` and `v1.0.0`
+- use semantic version tags such as `v1.0.0-rc.8` and `v1.0.0`
 
 ## Support
 
@@ -125,3 +108,27 @@ Report issues at the repository issue tracker. Include the webtrees version, mod
 ## Licence
 
 See `LICENSE`.
+
+
+### Approved AI Biography prose
+
+From 1.0.0-rc.8, administrators can approve a generated AI life story. The approved prose is stored in Potts Biography, not in the GEDCOM. A SHA-256 administrator fingerprint binds it to the privacy-filtered evidence used for approval. From rc.23 with Potts AI Genealogy Assistant alpha.46+, the same prose may also receive a separate **public-safe fingerprint** after deterministic validation against signed-out webtrees evidence. A signed-out visitor can see the approved prose only while that public fingerprint still matches the current public evidence. The public certification does not make an AI call and does not bypass webtrees visibility rules.
+
+From rc.24, a site administrator may explicitly choose **Public display override** when automatic public certification is withheld. The override affects only that one approved Biography story and never changes webtrees privacy settings or GEDCOM data. It requires a deliberate acknowledgement and is allowed only when the individual record itself is public to signed-out visitors. From rc.25, new overrides are protected by a Biography-owned SHA-256 evidence-change guard over the underlying subject/immediate-family/directly linked source-note-media evidence, avoiding session-dependent administrator-fingerprint reconstruction during anonymous requests. Revalidation clears the override and requires a fresh editorial decision if certification is still withheld.
+
+### AI Biography readiness diagnostics
+
+From 1.0.0-rc.15, administrators always see the AI story panel immediately after the opening Biography paragraph. If generation is unavailable, the panel reports whether the AI Assistant is missing, disabled, incompatible, using Local Ollama, blocked by living-person privacy, or otherwise not ready. No API key value is displayed.
+
+### AI Biography historical setting (rc.17)
+
+With Potts AI Genealogy Assistant alpha.29+, Biography supplies a compact selection of the historical-context items already chosen by Potts Historical Facts for the person’s visible lifetime and recorded countries/regions. The narrative may use no more than two brief items to help the reader picture the period. This context is optional: if it does not genuinely illuminate the person’s recorded life, the AI is instructed to omit it.
+
+The AI must not infer that the person witnessed, supported or was personally affected by a historical event simply because it happened during their lifetime. Newly approved stories fingerprint the selected historical context together with the genealogy evidence. Existing approved stories remain on the original fingerprint until deliberately regenerated.
+
+
+### Create with ChatGPT
+
+From 1.0.0-rc.19, site administrators can use their own ChatGPT account without an API key. **Prepare ChatGPT evidence package** can include the privacy-permitted structured Biography evidence, selected Potts Historical Facts context and compact source-note/transcription excerpts supplied by Potts AI Genealogy Assistant alpha.41+. The administrator pastes that prompt into ChatGPT, pastes the complete returned response back into the Biography panel, and selects **Validate ChatGPT story**. ChatGPT may research historical setting on the web under strict place/period/topic rules, but must not web-search the individual or family. Any external historical claims used are returned in a `[[HISTORICAL_RESEARCH_SOURCES]]` appendix, stored separately from the prose and displayed as contextual references after publication. The evidence fingerprint is rechecked at publication time. Nothing is sent to ChatGPT automatically and Potts Biography never stores ChatGPT login credentials. From rc.21 with Potts AI Genealogy Assistant alpha.45+, approved stories use narrative-authority fingerprints. Hosted Groq/OpenAI stories use v5, limited to structured genealogy and recorded naming evidence that can authorise hosted prose. Manual ChatGPT stories use v6, which additionally includes the authorised source-note/transcription excerpts that ChatGPT may use. Citation/source-record/media mechanics and Historical Facts presentation context no longer by themselves block a signed-out story. Administrators can explicitly revalidate an older approved story and rebind the same prose to the appropriate v5/v6 profile when it still passes the current deterministic evidence checks. After publishing or revalidation, Biography reports whether the story's narrative-authorising evidence also matches the signed-out visitor view. From rc.22, **Revalidate approved story** is available for every approved story, not only stories already marked stale or unverified, so administrators can explicitly recheck signed-out/public eligibility at any time.
+
+From rc.23 with Potts AI Genealogy Assistant alpha.46+, publishing or revalidation also performs a **second deterministic certification against signed-out evidence**. If the approved prose remains supportable without using private-only structured evidence, Biography stores a public-safe fingerprint alongside the administrator fingerprint. This allows public display even when the administrator can see additional unrelated genealogy. If the prose appears to use private-only facts/relatives, certification is withheld. Manual ChatGPT remains stricter when source-note/transcription excerpts differ at public visibility.

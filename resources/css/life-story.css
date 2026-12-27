@@ -2154,3 +2154,231 @@ a.potts-story-illustration__image-link.gallery:focus-visible {
         text-decoration: none;
     }
 }
+
+/* 1.0.0-rc.7 — optional Potts AI Genealogy Assistant narrative */
+.potts-life-story__ai {
+    margin: 1.5rem 0 2rem;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 1rem;
+    background: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.potts-life-story__ai-intro {
+    display: flex;
+    gap: 1rem 2rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.potts-life-story__ai-intro > div {
+    max-width: 52rem;
+}
+
+.potts-life-story__ai-intro h3 {
+    margin: .15rem 0 .45rem;
+}
+
+.potts-life-story__ai-intro p {
+    margin-bottom: 0;
+}
+
+.potts-life-story__ai-kicker {
+    margin: 0 !important;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .72;
+}
+
+.potts-life-story__ai-status {
+    margin-top: 1rem;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.potts-life-story__ai-status--error {
+    color: var(--bs-danger-text-emphasis, #842029);
+}
+
+.potts-life-story__ai-narrative {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+    font-size: 1.04rem;
+    line-height: 1.72;
+}
+
+.potts-life-story__ai-narrative p:last-child {
+    margin-bottom: 0;
+}
+
+.potts-life-story__ai-note {
+    margin: 1rem 0 0;
+    font-size: .82rem;
+    opacity: .72;
+}
+
+@media (max-width: 767.98px) {
+    .potts-life-story__ai-intro {
+        display: block;
+    }
+
+    .potts-life-story__ai-intro form {
+        margin-top: 1rem;
+    }
+}
+
+/* 1.0.0-rc.8 — approved AI Biography narrative */
+.potts-life-story__ai-published {
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.potts-life-story__ai-published-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: .75rem;
+}
+
+.potts-life-story__ai-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: .2rem .55rem;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.potts-life-story__ai-badge--current {
+    opacity: .8;
+}
+
+.potts-life-story__ai-badge--warning {
+    color: var(--bs-warning-text-emphasis, #664d03);
+    background: var(--bs-warning-bg-subtle, #fff3cd);
+}
+
+.potts-life-story__ai-narrative--published {
+    font-size: 1.02rem;
+}
+
+.potts-life-story__ai-published-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem 1rem;
+    margin-top: .85rem;
+    font-size: .85rem;
+    opacity: .72;
+}
+
+.potts-life-story__ai-admin-actions {
+    margin-top: .9rem;
+}
+
+.potts-life-story__ai-intro--after-published {
+    padding-top: .25rem;
+}
+
+.potts-life-story__ai-publish {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .7rem 1rem;
+    margin-top: 1rem;
+}
+
+.potts-life-story__ai-publish[hidden] {
+    display: none !important;
+}
+
+.potts-life-story__ai-publish-help {
+    max-width: 44rem;
+    font-size: .85rem;
+    opacity: .75;
+}
+
+@media (max-width: 575.98px) {
+    .potts-life-story__ai-published-heading {
+        display: block;
+    }
+
+    .potts-life-story__ai-badge {
+        margin-top: .5rem;
+    }
+}
+
+/* 1.0.0-rc.10: never hide Biography/AI integration failures from administrators. */
+.potts-life-story__ai-diagnostic {
+    margin-top: 0.85rem;
+}
+
+.potts-life-story__ai-diagnostic small {
+    display: block;
+    margin-top: 0.45rem;
+    opacity: 0.78;
+}
+
+.potts-life-story__ai-intro--diagnostic {
+    align-items: flex-start;
+}
+
+/* 1.0.0-rc.17 — compact approved-story administrator controls */
+.potts-life-story__ai-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .65rem;
+    padding-top: .85rem;
+    border-top: 1px dashed var(--bs-border-color, #dee2e6);
+}
+
+.potts-life-story__ai-admin-actions form {
+    margin: 0;
+}
+
+.potts-life-story__ai-admin-label {
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: .65;
+}
+
+.potts-life-story__ai-admin-status {
+    flex: 1 1 18rem;
+    font-size: .82rem;
+    opacity: .75;
+}
+
+.potts-life-story__chatgpt {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--bs-border-color, #d7dde2);
+    border-radius: 0.8rem;
+    background: rgba(255, 255, 255, 0.58);
+}
+
+.potts-life-story__chatgpt-step {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--bs-border-color, #d7dde2);
+}
+
+.potts-life-story__chatgpt-step-title {
+    margin-bottom: 0.35rem;
+    font-weight: 700;
+}
+
+.potts-life-story__chatgpt-textarea {
+    width: 100%;
+    min-height: 12rem;
+    resize: vertical;
+    font-family: inherit;
+    line-height: 1.45;
+}

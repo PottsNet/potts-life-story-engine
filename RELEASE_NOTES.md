@@ -1,30 +1,26 @@
-# Potts Biography 1.0.0-rc.6
+# Potts Biography 1.0.0-rc.26
 
-This release candidate corrects a historical-context regression introduced while integrating Potts Historical Facts 1.1.1.
+## Validated draft editing
 
-## Fixed
+Manual ChatGPT biographies that pass validation can now be edited in Biography before publication. Any revised prose must pass the current webtrees evidence checks again; the previous validated draft is retained if an edit fails.
 
-- Biography again changes historical country at a dated immigration, emigration or residence event.
-- A visitor-selected Historical Facts collection no longer replaces the person’s country timeline across their whole life.
-- For John Henry Potts, the historical context can now use United States events before his 1849 immigration and Australian events from 1849 onward.
+Released 9 September 2026.
 
-## Fallback behaviour
+This release fixes the signed-out rendering path for the administrator **Public display override** introduced in rc.24.
 
-When visible genealogy records do not identify a country, Biography uses the visitor’s selected Historical Facts collections or the site defaults.
+## What changed
 
-## Companion releases
+- The override no longer tries to reconstruct an administrator AI fingerprint while the active request is anonymous.
+- New overrides store a Biography-owned SHA-256 evidence-change guard built from the underlying subject, immediate-family and directly linked source/note/media records.
+- Only the hash is stored; the guard does not publish or expose private GEDCOM/source content.
+- The guard is checked on signed-out views and the override fails closed if the guarded evidence changes.
+- Existing rc.24 overrides are honoured for the exact approved story they were granted to, so an existing override can begin working immediately after upgrade.
+- The administrator UI identifies a legacy rc.24 override and recommends removing/re-enabling it to gain the new evidence-change guard.
+- Revalidation/replacement still clears an override.
 
-- Potts Historical Facts 1.1.1
-- Potts Fact Ages 1.0.1
-- Potts Relationship Context 0.1.1
+## Compatibility
 
-No new companion-module update is required for this fix.
-
-## Preserved
-
-All optional integration, translation, multiple-family narrative and compatibility improvements from rc.5 are retained.
-
-## Documentation
-
-- The README now includes direct links to the other publicly available PottsNet webtrees modules.
-
+- Designed for webtrees 2.2.6.
+- Keeps the webtrees 2.2.6 `route('module', ...)` module-action path with the existing forward-compatible fallback.
+- No AI Assistant update is required specifically for this override fix; continue using the current compatible Potts AI Genealogy Assistant.
+- Automatic public certification remains the preferred path.

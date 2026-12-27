@@ -79,6 +79,17 @@ use Fisharebest\Webtrees\I18N;
 
 <div class="card mb-4">
     <div class="card-header">
+        <h2 class="card-title mb-0"><?= I18N::translate('Optional AI-written biography') ?></h2>
+    </div>
+    <div class="card-body">
+        <p><?= I18N::translate('Potts Biography can use Potts AI Genealogy Assistant 0.1.0-alpha.28 or later as an optional narrative engine. Alpha.29 or later adds carefully bounded Historical Facts context to generated prose. The normal Biography remains deterministic and no AI request is made merely by opening the tab.') ?></p>
+        <p class="mb-0"><?= I18N::translate('When the AI module is enabled and configured, an eligible logged-in member can generate richer prose on demand. Provider keys, model settings and living-person cloud permissions remain managed entirely by Potts AI Genealogy Assistant.') ?></p>
+        <p class="mt-2 mb-0"><?= I18N::translate('Administrators can approve a generated story. Approved prose is shown to later visitors only when the locally rebuilt evidence fingerprint exactly matches the evidence used to generate it, so saved AI text does not bypass webtrees privacy.') ?></p>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
         <h2 class="card-title mb-0"><?= I18N::translate('Pre-release validation') ?></h2>
     </div>
     <div class="card-body">

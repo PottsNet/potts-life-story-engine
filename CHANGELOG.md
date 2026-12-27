@@ -1,10 +1,150 @@
+## 1.0.0-rc.26 — 10 September 2026
+
+- Adds an administrator-only editor for validated manual ChatGPT Biography drafts before publication.
+- Edited prose must pass the same current webtrees evidence validation again before the session draft is replaced or can be published.
+- If an edit fails validation, the previously validated draft is retained and the attempted edit remains available for correction.
+- Existing separately stored historical-context references are retained when editing the prose.
+
+## 1.0.0-rc.25 — 9 September 2026
+
+- Fixes the administrator **Public display override** not being honoured reliably for signed-out visitors.
+- rc.24 attempted to rebuild an administrator-level AI evidence fingerprint during an anonymous request; webtrees display/name formatting can still follow the real anonymous session, producing a false fingerprint mismatch.
+- New overrides are protected by a Biography-owned SHA-256 evidence-change guard over the underlying subject, immediate-family and directly linked source/note/media records. The raw evidence is never exposed; only the hash is stored.
+- The guard is reproducible under both administrator and anonymous requests because it uses webtrees' explicit privacy-bypass access level only for hashing, not display.
+- Existing rc.24 overrides are honoured for their exact already-approved story so they start working after upgrade. Administrators are told to remove and re-enable a legacy override if they want it rebound to the new evidence-change guard.
+- Revalidation and story replacement continue to clear overrides so an editorial override never silently carries into a new evidence/story state.
+- Automatic public-safe certification remains unchanged and preferred.
+
+## 1.0.0-rc.24 — 9 September 2026
+
+- Adds an administrator-only **Public display override** for an approved Biography story when automatic public certification is withheld.
+- The override requires an explicit acknowledgement and applies only to the saved Biography narrative; it does not alter webtrees privacy settings or GEDCOM data.
+- An override is allowed only when webtrees itself permits signed-out visitors to view the individual.
+- The override is bound to the current administrator evidence fingerprint. If that evidence changes, signed-out display automatically fails closed until the story is revalidated and the administrator deliberately chooses again.
+- Revalidation clears any previous override so a new evidence state never inherits an older editorial privacy decision.
+- Automatic public-safe certification remains the preferred path and is unchanged.
+
+## 1.0.0-rc.23 — 9 September 2026
+
+- Fixes the remaining signed-out approved-story problem by adding a separately validated public-safe fingerprint rather than requiring a public visitor's evidence packet to be identical to the administrator packet.
+- Publishing or **Revalidate approved story** now asks Potts AI Genealogy Assistant alpha.46+ to validate the same saved prose against signed-out webtrees evidence without making an AI call.
+- When public certification succeeds, Biography stores a public evidence fingerprint alongside the administrator approval fingerprint and signed-out visitors may see the story while that public evidence remains current.
+- Public certification remains fail-closed when the prose appears to use private-only relatives/facts. Manual ChatGPT stories are additionally withheld when authorised source-note/transcription excerpts differ at public visibility.
+- Keeps the deterministic Biography as the fallback and does not rewrite approved prose or alter GEDCOM data.
+
+## 1.0.0-rc.22 — 9 September 2026
+
+- Shows the administrator-only **Revalidate approved story** action for every approved Biography story, including stories that are currently valid for the signed-in administrator.
+- This fixes the diagnostic dead-end where a story could be visible to an administrator but withheld from signed-out visitors while the revalidation/public-visibility check was hidden.
+- Revalidation still uses the existing deterministic validator, does not rewrite prose, does not alter the GEDCOM and preserves the v5/v6 narrative-authority fingerprint rules introduced in rc.21.
+
+## 1.0.0-rc.21 — 9 September 2026
+
+- Works with Potts AI Genealogy Assistant alpha.45 narrative-authority fingerprints: v5 for hosted Groq/OpenAI stories and v6 for administrator-only manual ChatGPT stories.
+- Prevents citation/source-record/media visibility differences from unnecessarily hiding an otherwise evidence-current hosted story from signed-out visitors.
+- Keeps manual ChatGPT source-note/transcription evidence in the privacy fingerprint, so prose that depends on non-public authorised source detail remains fail-closed.
+- **Revalidate approved story** now rebinds existing approved prose to the appropriate v5/v6 profile only after the existing deterministic validator passes; it does not rewrite prose or edit the GEDCOM.
+- After publish/revalidation, administrators receive an explicit signed-out visibility diagnosis showing whether the narrative-authorising evidence matches the public visitor view.
+
+## 1.0.0-rc.20 — 9 September 2026
+
+- Uses Potts AI Genealogy Assistant alpha.44 stable evidence fingerprint v4 for new manual ChatGPT biographies.
+- Prevents approved stories being marked stale merely because Biography presentation/context state changes, while retaining strict fail-closed privacy checks for actual genealogy/source evidence differences.
+- Adds an administrator-only **Revalidate approved story** action for stale/unverified saved prose. It runs the existing deterministic ChatGPT Biography validator against current webtrees evidence and, only if it passes, rebinds the same approved prose to v4. The story text and GEDCOM are not changed.
+- Preserves legacy v1-v3 approved-story checking until an administrator deliberately revalidates or replaces a story.
+
+## 1.0.0-rc.19 — 8 September 2026
+
+- Enhances the administrator-only Create with ChatGPT workflow for Potts AI Genealogy Assistant alpha.41+, including source-note/detail counts and a privacy review reminder before copying the package.
+- Accepts the `[[HISTORICAL_RESEARCH_SOURCES]]` appendix returned by the richer ChatGPT prompt, stores validated external historical-context references separately from the biography prose, and shows them in the draft and approved Biography.
+- Publishes manual ChatGPT drafts using evidence fingerprint v3 so supplied source-note/transcription material participates in stale-evidence checks.
+- Clarifies that ChatGPT may research historical setting only; genealogy remains restricted to the supplied webtrees evidence.
+- Removes a duplicated publish form tag in the AI Biography partial.
+
+## 1.0.0-rc.18 — 8 September 2026
+
+- Adds a site-administrator-only **Create with ChatGPT** workflow inside the Biography AI panel.
+- Administrators can prepare a copy-ready evidence package locally, open their own ChatGPT account, and paste the finished biography back into Potts Biography.
+- Imported ChatGPT prose is validated by Potts AI Genealogy Assistant 0.1.0-alpha.38 or later against the current webtrees evidence before it becomes the normal unpublished draft.
+- Nothing is sent to ChatGPT automatically, ChatGPT credentials are never stored, and the existing approve/publish evidence-fingerprint workflow remains unchanged.
+
+## 1.0.0-rc.17 — 7 September 2026
+
+- Published AI stories no longer show a redundant “sign in/generate” panel to signed-out visitors.
+- Added a compact administrator toolbar beneath an approved story with **Generate new draft** and **Remove approved story** actions.
+- A generated replacement remains an unpublished draft until the administrator explicitly chooses **Replace approved story with this draft**.
+- Added optional historical-setting integration with Potts AI Genealogy Assistant alpha.29+: up to six deterministic Historical Facts candidates are supplied, while the AI is limited to at most two brief context references in the final prose.
+- New v2 evidence fingerprints include the selected historical context; legacy v1 approved stories remain valid until deliberately regenerated.
+- Updated Biography guidance to avoid unsupported migration wording, decade/date contradictions and provider meta language in published prose.
+
+## 1.0.0-rc.16 — 7 September 2026
+
+- Fixes AI Biography action URLs for the supported webtrees 2.2.6 baseline. webtrees 2.2.6 registers custom-module actions as the named `module` route, while newer webtrees versions can use `ModuleAction::class`.
+- Adds a compatibility URL helper that prefers `route('module', ...)` on webtrees 2.2.6 and falls back to `route(ModuleAction::class, ...)` on newer installations.
+- Applies the compatibility helper consistently to Generate, Approve/Publish and Remove approved AI story actions.
+- Retains the session-based normal POST/redirect workflow and administrator-only diagnostic isolation introduced in rc.15.
+
+## 1.0.0-rc.15
+
+- Isolates optional AI Biography failures from the deterministic Biography renderer.
+- Adds administrator-only exception diagnostics to the AI panel and Biography fallback, including exception class, message, file and line.
+- Keeps genealogy records unchanged when AI/session/publish integration fails.
+
+# Changelog
+
+## 1.0.0-rc.15
+
+- Replaces the AI Biography AJAX workflow with normal webtrees POST → redirect → render actions for Safari/browser robustness.
+- Keeps generated drafts in the current webtrees session instead of round-tripping narrative text and fingerprints through hidden form fields.
+- Generate, approve/publish and remove-approved-story actions now all use the same session-backed workflow.
+- Provider and generation errors are rendered inside the Biography panel after redirect.
+
+## 1.0.0-rc.15 — 7 September 2026
+
+- Changed AI Biography Generate/Publish/Remove actions to `ModuleAction::class`; this proved incompatible with the webtrees 2.2.6 named-route map and was corrected in rc.16.
+- Prevents Safari from reporting “The string did not match the expected pattern.” when the embedded AI Biography request is submitted.
+- Applies the same routing fix to generation, administrator approval/publication, and removal of an approved AI story.
+
+## 1.0.0-rc.9
+
+## 1.0.0-rc.10
+
+- Fixes the Biography AI panel disappearing entirely when the integration readiness check returns false.
+- Site administrators now always see the AI story panel with an explicit readiness diagnosis instead of a silent omission.
+- Moves the AI story panel immediately below the opening Biography paragraph, before milestones, turning points and historical context.
+- Splits the AI panel into its own view partial so its placement and readiness UI are easier to maintain.
+
+- Makes AI Biography publication status explicit instead of silently hiding approval controls.
+- Site administrators now see a clear note before generation explaining where the approval button will appear.
+- If the installed AI Assistant cannot provide an evidence fingerprint, Biography explains that alpha.28 or later is required.
+- After generation, Biography explicitly confirms when a draft is ready for approval or reports a missing-fingerprint integration problem.
+
+## 1.0.0-rc.8
+
+- Adds administrator approval/publishing for generated AI life stories without writing anything to the GEDCOM.
+- Approved narratives are stored by Potts Biography together with the SHA-256 fingerprint of the exact privacy-filtered evidence packet used to generate them.
+- On later page views, the saved narrative is shown only when the current visitor’s locally rebuilt evidence fingerprint exactly matches the published fingerprint. This prevents approved prose generated with broader administrator visibility from bypassing webtrees privacy.
+- Administrators can still inspect a stale or temporarily unverifiable saved version, with a prominent warning, then regenerate and replace or remove it. Ordinary visitors fail closed and do not see mismatched saved prose.
+- Regeneration creates a temporary draft and never overwrites the approved story until an administrator deliberately publishes it.
+- Publication re-checks the evidence fingerprint to prevent a draft being approved after the underlying evidence has changed.
+
+# 1.0.0-rc.7 — Optional AI Narrative Integration
+
+- Adds an on-demand **Generate AI life story** panel inside Potts Biography for logged-in members.
+- Integrates with **Potts AI Genealogy Assistant 0.1.0-alpha.27 or later** through a small public narrative-service method; Biography never reads or stores provider API keys.
+- Keeps the existing deterministic introduction, chapters, media, historical context, notes and supporting records as the permanent fallback and evidence presentation.
+- Sends no AI request merely by opening a Biography tab; generation occurs only after the member presses the button.
+- Does not save generated prose to the GEDCOM or a Biography database/cache in this first integration.
+- Hosted-AI narrative generation honours the AI Assistant living-person cloud setting and deliberately excludes free-text NOTE contents from its story packet.
+- Adds plain-prose rendering so AI headings, Markdown links and HTML entities do not leak into the Biography presentation.
+- Updates privacy, security, installation and testing guidance for the optional AI integration.
+
 # 1.0.0-rc.6 — Migration Country Timeline Fix
 
 - Restores country-aware historical context as the primary selection rule whenever dated places identify a person's countries of residence.
 - Changes historical collections at the dated immigration, emigration or residence pivot instead of applying one visitor-selected collection across the entire lifetime.
 - Uses visitor-selected or site-default Historical Facts collections only when no country can be inferred from visible genealogy records.
 - Retains the optional Potts Historical Facts provider, translation loading and companion-module compatibility introduced in rc.5.
-- Expands the README with links to the other publicly available PottsNet webtrees modules.
 
 # 1.0.0-rc.5 — Optional Integration and Compatibility
 
@@ -214,6 +354,12 @@
 - Corrects the footer link so **View or edit the Facts and events** opens the core `personal_facts` tab.
 
 # Changelog
+
+## 1.0.0-rc.11
+
+- Fix Biography/AI discovery after the Potts AI Genealogy Assistant folder rename.
+- Accept both `potts_ai_genealogy_assistant` and legacy `webtrees-ai-assistant` internal module names.
+- Fall back to capability discovery so future folder renames do not silently break Biography integration.
 
 ## 0.9.2-alpha.1 — Research Notes Integration
 
