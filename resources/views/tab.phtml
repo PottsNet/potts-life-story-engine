@@ -19,6 +19,18 @@ use PottsLifeStoryEngine\StoryGroup;
 /** @var Individual $individual */
 /** @var LifeStory $story */
 /** @var NameResolver $nameResolver */
+/** @var string $moduleName */
+/** @var bool $aiNarrativeAvailable */
+/** @var bool $aiNarrativePanelVisible */
+/** @var string $aiNarrativeReadiness */
+/** @var string $aiNarrativeReadinessMessage */
+/** @var bool $aiNarrativeAdmin */
+/** @var bool $aiPublicationSupported */
+/** @var array<string,mixed>|null $aiPublishedNarrative */
+/** @var string $aiPublishedStatus */
+/** @var array<string,mixed>|null $aiDraft */
+/** @var string $aiNotice */
+/** @var string $aiIntegrationError */
 
 $plain = static function (string $value): string {
     $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -182,6 +194,41 @@ $renderEvent = static function (StoryEvent $event) use ($plain, $displayPlace, $
         <?php if ($story->introduction !== '') : ?>
             <p class="potts-life-story__biography"><?= e($story->introduction) ?></p>
         <?php endif ?>
+
+
+        <?php
+        try {
+            echo view('potts-life-story::ai-biography', [
+                'individual' => $individual,
+                'moduleName' => $moduleName,
+                'aiNarrativeAvailable' => $aiNarrativeAvailable,
+                'aiNarrativePanelVisible' => $aiNarrativePanelVisible,
+                'aiNarrativeReadiness' => $aiNarrativeReadiness,
+                'aiNarrativeReadinessMessage' => $aiNarrativeReadinessMessage,
+                'aiNarrativeAdmin' => $aiNarrativeAdmin,
+                'aiPublicationSupported' => $aiPublicationSupported,
+                'aiPublishedNarrative' => $aiPublishedNarrative,
+                'aiPublishedStatus' => $aiPublishedStatus,
+                'aiDraft' => $aiDraft,
+                'aiNotice' => $aiNotice,
+                'aiIntegrationError' => $aiIntegrationError,
+                'chatGptWorkflowAvailable' => $chatGptWorkflowAvailable,
+                'chatGptPackage' => $chatGptPackage,
+            ]);
+        } catch (Throwable $exception) {
+            ?>
+            <section class="potts-life-story__ai">
+                <div class="alert alert-warning" role="alert">
+                    <strong><?= I18N::translate('AI Biography panel error:') ?></strong>
+                    <?= I18N::translate('The normal Biography remains available. Nothing in the genealogy record was changed.') ?>
+                    <?php if ($aiNarrativeAdmin) : ?>
+                        <div class="mt-2"><strong><?= I18N::translate('Administrator diagnostic:') ?></strong> <code><?= e($exception::class . ': ' . $exception->getMessage() . ' [' . basename($exception->getFile()) . ':' . $exception->getLine() . ']') ?></code></div>
+                    <?php endif ?>
+                </div>
+            </section>
+            <?php
+        }
+        ?>
 
         <?php if ($story->coverQuote !== '') : ?>
             <blockquote class="potts-life-story__quote">

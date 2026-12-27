@@ -1,0 +1,447 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Http\RequestHandlers\ModuleAction;
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Individual;
+
+/** @var Individual $individual */
+/** @var string $moduleName */
+/** @var bool $aiNarrativeAvailable */
+/** @var bool $aiNarrativePanelVisible */
+/** @var string $aiNarrativeReadiness */
+/** @var string $aiNarrativeReadinessMessage */
+/** @var bool $aiNarrativeAdmin */
+/** @var bool $aiPublicationSupported */
+/** @var array<string,mixed>|null $aiPublishedNarrative */
+/** @var string $aiPublishedStatus */
+/** @var array<string,mixed>|null $aiDraft */
+/** @var string $aiNotice */
+/** @var string $aiIntegrationError */
+/** @var bool $chatGptWorkflowAvailable */
+/** @var array<string,mixed>|null $chatGptPackage */
+
+$draftOk = is_array($aiDraft) && (bool) ($aiDraft['ok'] ?? false);
+$draftNarrative = $draftOk ? trim((string) ($aiDraft['narrative'] ?? '')) : '';
+$draftError = is_array($aiDraft) ? trim((string) ($aiDraft['error'] ?? '')) : '';
+$draftEditError = is_array($aiDraft) ? trim((string) ($aiDraft['edit_error'] ?? '')) : '';
+$draftEditText = is_array($aiDraft) ? trim((string) ($aiDraft['edit_text'] ?? '')) : '';
+$draftFingerprint = $draftOk ? trim((string) ($aiDraft['evidence_fingerprint'] ?? '')) : '';
+$draftParagraphs = $draftNarrative !== ''
+    ? (preg_split('/\n\s*\n/u', $draftNarrative, -1, PREG_SPLIT_NO_EMPTY) ?: [])
+    : [];
+$draftHistoricalSources = $draftOk && is_array($aiDraft['historical_sources'] ?? null)
+    ? $aiDraft['historical_sources']
+    : [];
+$publishedHistoricalSources = is_array($aiPublishedNarrative['external_historical_sources'] ?? null)
+    ? $aiPublishedNarrative['external_historical_sources']
+    : [];
+$publicSafeFingerprint = strtolower(trim((string) ($aiPublishedNarrative['public_evidence_fingerprint'] ?? '')));
+$publicSafeCertified = preg_match('/^[a-f0-9]{64}$/', $publicSafeFingerprint) === 1;
+$publicDisplayOverride = (bool) ($aiPublishedNarrative['public_display_override'] ?? false);
+$publicDisplayOverrideGuard = strtolower(trim((string) ($aiPublishedNarrative['public_display_override_guard'] ?? '')));
+$publicDisplayOverrideGuarded = (int) ($aiPublishedNarrative['public_display_override_guard_version'] ?? 0) >= 1
+    && preg_match('/^[a-f0-9]{64}$/', $publicDisplayOverrideGuard) === 1;
+
+$chatGptPackageOk = is_array($chatGptPackage) && (bool) ($chatGptPackage['ok'] ?? false);
+$chatGptPrompt = $chatGptPackageOk ? trim((string) ($chatGptPackage['prompt'] ?? '')) : '';
+$chatGptPackageError = is_array($chatGptPackage) ? trim((string) ($chatGptPackage['error'] ?? '')) : '';
+$chatGptSummary = $chatGptPackageOk && is_array($chatGptPackage['summary'] ?? null) ? $chatGptPackage['summary'] : [];
+
+// webtrees 2.2.6 registers custom module actions under the named 'module' route.
+// Newer webtrees versions register ModuleAction::class as the route name instead.
+// Prefer the 2.2.6 form used by this module's supported baseline and fall back
+// to the newer route so the integration remains forward-compatible.
+$moduleActionUrl = static function (array $parameters): string {
+    try {
+        return route('module', $parameters);
+    } catch (Throwable) {
+        return route(ModuleAction::class, $parameters);
+    }
+};
+?>
+
+<?php if ($aiPublishedNarrative !== null || $aiNarrativePanelVisible) : ?>
+    <section class="potts-life-story__ai" aria-labelledby="potts-ai-biography-title">
+        <?php if ($aiNotice !== '') : ?>
+            <div class="alert alert-success mb-3" role="status"><?= e($aiNotice) ?></div>
+        <?php endif ?>
+
+        <?php if ($aiNarrativeAdmin && $aiIntegrationError !== '') : ?>
+            <div class="alert alert-danger mb-3" role="alert">
+                <strong><?= I18N::translate('Administrator diagnostic:') ?></strong>
+                <code><?= e($aiIntegrationError) ?></code>
+            </div>
+        <?php endif ?>
+
+        <?php if ($aiPublishedNarrative !== null) : ?>
+            <?php
+            $publishedNarrative = trim((string) ($aiPublishedNarrative['narrative'] ?? ''));
+            $publishedParagraphs = preg_split('/\n\s*\n/u', $publishedNarrative, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $publishedAtLabel = '';
+            try {
+                $publishedAt = new DateTimeImmutable((string) ($aiPublishedNarrative['published_at'] ?? ''));
+                $publishedAtLabel = $publishedAt->format(strtr(I18N::dateFormat(), ['%' => '']));
+            } catch (Throwable) {
+                $publishedAtLabel = '';
+            }
+            ?>
+            <div class="potts-life-story__ai-published">
+                <div class="potts-life-story__ai-published-heading">
+                    <div>
+                        <p class="potts-life-story__ai-kicker"><?= I18N::translate('Potts AI Genealogy Assistant') ?></p>
+                        <h3 id="potts-ai-biography-title"><?= I18N::translate('Approved life story') ?></h3>
+                    </div>
+                    <?php if ($aiPublishedStatus === 'current') : ?>
+                        <span class="potts-life-story__ai-badge potts-life-story__ai-badge--current"><?= I18N::translate('Evidence current') ?></span>
+                    <?php elseif ($aiPublishedStatus === 'stale') : ?>
+                        <span class="potts-life-story__ai-badge potts-life-story__ai-badge--warning"><?= I18N::translate('Tree evidence changed') ?></span>
+                    <?php elseif ($aiPublishedStatus === 'unverified') : ?>
+                        <span class="potts-life-story__ai-badge potts-life-story__ai-badge--warning"><?= I18N::translate('Evidence check unavailable') ?></span>
+                    <?php endif ?>
+                </div>
+
+                <div class="potts-life-story__ai-narrative potts-life-story__ai-narrative--published">
+                    <?php foreach ($publishedParagraphs as $paragraph) : ?>
+                        <p><?= e(trim((string) preg_replace('/\s*\n\s*/u', ' ', $paragraph))) ?></p>
+                    <?php endforeach ?>
+                </div>
+
+                <div class="potts-life-story__ai-published-meta">
+                    <?php if ($publishedAtLabel !== '') : ?>
+                        <span><?= I18N::translate('Approved %s', e($publishedAtLabel)) ?></span>
+                    <?php endif ?>
+                    <?php if (trim((string) ($aiPublishedNarrative['provider'] ?? '')) !== '') : ?>
+                        <span><?= I18N::translate('Generated using %s', e((string) $aiPublishedNarrative['provider'])) ?></span>
+                    <?php endif ?>
+                    <?php if ((bool) ($aiPublishedNarrative['historical_context_included'] ?? false)) : ?>
+                        <span><?= I18N::translate('Historical setting: Potts Historical Facts') ?></span>
+                    <?php endif ?>
+                </div>
+
+                <?php if ($publishedHistoricalSources !== []) : ?>
+                    <details class="potts-life-story__historical-sources mt-3">
+                        <summary><?= I18N::translate('Historical context sources (%s)', I18N::number(count($publishedHistoricalSources))) ?></summary>
+                        <p class="small text-muted mt-2 mb-2"><?= I18N::translate('These references support contextual setting researched separately from the genealogy. They are not evidence for personal facts about this individual.') ?></p>
+                        <ul class="small mb-0">
+                            <?php foreach ($publishedHistoricalSources as $historicalSource) : ?>
+                                <?php if (!is_array($historicalSource)) { continue; } ?>
+                                <?php
+                                $historicalClaim = trim((string) ($historicalSource['claim'] ?? ''));
+                                $historicalTitle = trim((string) ($historicalSource['source'] ?? ''));
+                                $historicalUrl = trim((string) ($historicalSource['url'] ?? ''));
+                                ?>
+                                <?php if ($historicalClaim !== '' && $historicalTitle !== '' && filter_var($historicalUrl, FILTER_VALIDATE_URL) !== false) : ?>
+                                    <li class="mb-2"><?= e($historicalClaim) ?> — <a href="<?= e($historicalUrl) ?>" target="_blank" rel="noopener noreferrer"><?= e($historicalTitle) ?></a></li>
+                                <?php endif ?>
+                            <?php endforeach ?>
+                        </ul>
+                    </details>
+                <?php endif ?>
+
+                <?php if ($aiPublishedStatus === 'stale') : ?>
+                    <div class="alert alert-warning mt-3 mb-0" role="alert">
+                        <?= I18N::translate('The stored evidence fingerprint no longer matches the current visible genealogy/source evidence. This older narrative is shown only to administrators until it is revalidated or regenerated and approved again.') ?>
+                    </div>
+                <?php elseif ($aiPublishedStatus === 'unverified') : ?>
+                    <div class="alert alert-warning mt-3 mb-0" role="alert">
+                        <?= I18N::translate('The current evidence fingerprint could not be checked. This saved narrative is shown only to administrators until its evidence can be verified again.') ?>
+                    </div>
+                <?php endif ?>
+
+                <?php if ($aiNarrativeAdmin) : ?>
+                    <div class="potts-life-story__ai-admin-actions" aria-label="<?= e(I18N::translate('Administrator actions')) ?>">
+                        <span class="potts-life-story__ai-admin-label"><?= I18N::translate('Administrator') ?></span>
+                        <?php if ($aiNarrativeAvailable) : ?>
+                            <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'AiNarrative', 'tree' => $individual->tree()->name()])) ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">
+                                    <?= $draftOk ? I18N::translate('Regenerate draft') : I18N::translate('Generate new draft') ?>
+                                </button>
+                            </form>
+                        <?php else : ?>
+                            <span class="potts-life-story__ai-admin-status"><?= e($aiNarrativeReadinessMessage) ?></span>
+                        <?php endif ?>
+                        <?php if ($chatGptWorkflowAvailable) : ?>
+                            <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'AiNarrativeRevalidate', 'tree' => $individual->tree()->name()])) ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                                <button type="submit" class="btn btn-outline-success btn-sm"><?= I18N::translate('Revalidate approved story') ?></button>
+                            </form>
+                        <?php endif ?>
+                        <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'AiNarrativeUnpublish', 'tree' => $individual->tree()->name()])) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                            <button type="submit" class="btn btn-outline-danger btn-sm"><?= I18N::translate('Remove approved story') ?></button>
+                        </form>
+                    </div>
+
+                    <?php if (!$publicSafeCertified) : ?>
+                        <?php if ($publicDisplayOverride) : ?>
+                            <div class="alert alert-warning mt-3 mb-0" role="alert">
+                                <strong><?= I18N::translate('Public display override active.') ?></strong>
+                                <?php if ($publicDisplayOverrideGuarded) : ?>
+                                    <?= I18N::translate('Signed-out visitors may see this approved story even though automatic public certification has not approved it. The override applies only to this story, does not change webtrees privacy settings and stops applying if the underlying subject/family/source evidence changes.') ?>
+                                <?php else : ?>
+                                    <?= I18N::translate('This override was granted by Biography rc.24. It remains honoured for this exact approved story, but it does not yet have the newer session-independent evidence-change guard. Remove and re-enable the override to refresh its protection.') ?>
+                                <?php endif ?>
+                                <form method="post" class="mt-2" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'AiNarrativePublicOverride', 'tree' => $individual->tree()->name()])) ?>">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                                    <input type="hidden" name="mode" value="disable">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm"><?= I18N::translate('Remove public display override') ?></button>
+                                </form>
+                            </div>
+                        <?php else : ?>
+                            <details class="mt-3">
+                                <summary><?= I18N::translate('Public display override') ?></summary>
+                                <div class="alert alert-warning mt-2 mb-0" role="alert">
+                                    <p><?= I18N::translate('Automatic public certification has not approved this story for signed-out visitors. As site administrator, you can deliberately override Biography’s own public-certification gate for this approved story.') ?></p>
+                                    <p><?= I18N::translate('This does not change webtrees privacy settings. You should use it only after reviewing the prose and deciding that it is appropriate to publish. New overrides are protected by Biography\'s evidence-change guard and will stop applying if the underlying subject/family/source evidence changes.') ?></p>
+                                    <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'AiNarrativePublicOverride', 'tree' => $individual->tree()->name()])) ?>">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                                        <input type="hidden" name="mode" value="enable">
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" name="privacy_override_ack" value="1" id="potts-ai-public-override-ack" required>
+                                            <label class="form-check-label" for="potts-ai-public-override-ack">
+                                                <?= I18N::translate('I have reviewed this approved story and choose to allow it to be displayed to signed-out visitors despite the automatic privacy warning.') ?>
+                                            </label>
+                                        </div>
+                                        <button type="submit" class="btn btn-outline-warning btn-sm"><?= I18N::translate('Allow public display anyway') ?></button>
+                                    </form>
+                                </div>
+                            </details>
+                        <?php endif ?>
+                    <?php endif ?>
+                <?php endif ?>
+            </div>
+        <?php endif ?>
+
+        <?php if ($aiNarrativeAvailable && $aiPublishedNarrative === null) : ?>
+            <div class="potts-life-story__ai-intro">
+                <div>
+                    <p class="potts-life-story__ai-kicker"><?= I18N::translate('Potts AI Genealogy Assistant') ?></p>
+                    <h3 id="potts-ai-biography-title"><?= I18N::translate('Read this life as a story') ?></h3>
+                    <p><?= I18N::translate('Generate a richer narrative from the privacy-permitted structured facts, family links, source metadata and selected historical context already available to this Biography. The AI is instructed not to add outside knowledge or unsupported details.') ?></p>
+                </div>
+                <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'AiNarrative', 'tree' => $individual->tree()->name()])) ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                    <button type="submit" class="btn btn-primary">
+                        <?= $draftOk ? I18N::translate('Regenerate AI life story') : I18N::translate('Generate AI life story') ?>
+                    </button>
+                </form>
+            </div>
+        <?php endif ?>
+
+        <?php if ($aiNarrativeAdmin) : ?>
+            <div class="potts-life-story__chatgpt mt-3" id="potts-chatgpt-biography">
+                <div class="potts-life-story__ai-published-heading">
+                    <div>
+                        <p class="potts-life-story__ai-kicker"><?= I18N::translate('Administrator option') ?></p>
+                        <h4><?= I18N::translate('Create with ChatGPT') ?></h4>
+                    </div>
+                    <span class="potts-life-story__ai-badge"><?= I18N::translate('Manual') ?></span>
+                </div>
+                <p><?= I18N::translate('Use your own ChatGPT account as the writer while webtrees remains the authority for the genealogy. ChatGPT may research historical setting on the web under strict rules, but it must not web-search the individual or family. Nothing is sent to ChatGPT automatically.') ?></p>
+
+                <?php if (!$chatGptWorkflowAvailable) : ?>
+                    <div class="alert alert-warning mb-0" role="alert">
+                        <?= I18N::translate('This richer workflow requires Potts AI Genealogy Assistant 0.1.0-alpha.41 or later.') ?>
+                    </div>
+                <?php else : ?>
+                    <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'ChatGptBiographyPackage', 'tree' => $individual->tree()->name()])) ?>" class="mb-3">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">
+                            <?= $chatGptPackageOk ? I18N::translate('Refresh ChatGPT evidence package') : I18N::translate('Prepare ChatGPT evidence package') ?>
+                        </button>
+                    </form>
+
+                    <?php if ($chatGptPackageError !== '') : ?>
+                        <div class="alert alert-danger" role="alert"><?= e($chatGptPackageError) ?></div>
+                    <?php endif ?>
+
+                    <?php if ($chatGptPackageOk && $chatGptPrompt !== '') : ?>
+                        <div class="potts-life-story__chatgpt-step">
+                            <p class="potts-life-story__chatgpt-step-title"><?= I18N::translate('Step 1 — Copy the evidence package into ChatGPT') ?></p>
+                            <?php if ($chatGptSummary !== []) : ?>
+                                <p class="text-muted small">
+                                    <?= I18N::translate(
+                                        'Package contains %s life facts, %s parent links, %s spouse links, %s child links, %s source-note/detail excerpts and %s existing historical-setting items.',
+                                        I18N::number((int) ($chatGptSummary['life_facts'] ?? 0)),
+                                        I18N::number((int) ($chatGptSummary['parents'] ?? 0)),
+                                        I18N::number((int) ($chatGptSummary['spouses'] ?? 0)),
+                                        I18N::number((int) ($chatGptSummary['children'] ?? 0)),
+                                        I18N::number((int) ($chatGptSummary['source_details'] ?? 0)),
+                                        I18N::number((int) ($chatGptSummary['historical_context'] ?? 0)),
+                                    ) ?>
+                                </p>
+                            <?php endif ?>
+                            <?php if ((int) ($chatGptSummary['source_details'] ?? 0) > 0) : ?>
+                                <div class="alert alert-info py-2 small" role="note">
+                                    <?= I18N::translate('This administrator-only package includes excerpts from source notes/transcriptions visible to you. Review the package before copying if a source note may contain private information about a living person.') ?>
+                                </div>
+                            <?php endif ?>
+                            <textarea id="potts-chatgpt-prompt" class="form-control potts-life-story__chatgpt-textarea" rows="12" readonly><?= e($chatGptPrompt) ?></textarea>
+                            <div class="d-flex gap-2 flex-wrap mt-2">
+                                <button type="button" class="btn btn-primary btn-sm" id="potts-chatgpt-copy"><?= I18N::translate('Copy for ChatGPT') ?></button>
+                                <a class="btn btn-outline-secondary btn-sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer"><?= I18N::translate('Open ChatGPT') ?></a>
+                                <span class="small text-muted align-self-center" id="potts-chatgpt-copy-status" aria-live="polite"></span>
+                            </div>
+                        </div>
+
+                        <div class="potts-life-story__chatgpt-step mt-4">
+                            <p class="potts-life-story__chatgpt-step-title"><?= I18N::translate('Step 2 — Paste the finished biography back here') ?></p>
+                            <p class="small text-muted"><?= I18N::translate('Paste the complete ChatGPT response, including the [[HISTORICAL_RESEARCH_SOURCES]] appendix when web research was used. The appendix is stripped from the published prose and stored separately as contextual references. Personal genealogy is checked against the current webtrees identity, dates, relatives, occupations, places and evidence fingerprint before publication.') ?></p>
+                            <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'ChatGptBiographyImport', 'tree' => $individual->tree()->name()])) ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                                <label class="form-label" for="potts-chatgpt-narrative"><?= I18N::translate('ChatGPT biography and historical-source appendix') ?></label>
+                                <textarea id="potts-chatgpt-narrative" name="chatgpt_narrative" class="form-control potts-life-story__chatgpt-textarea" rows="12" required></textarea>
+                                <button type="submit" class="btn btn-success mt-2"><?= I18N::translate('Validate ChatGPT story') ?></button>
+                            </form>
+                        </div>
+                    <?php endif ?>
+                <?php endif ?>
+            </div>
+        <?php endif ?>
+
+        <?php if ($draftError !== '') : ?>
+            <div class="alert alert-danger mt-3" role="alert">
+                <strong><?= I18N::translate('AI draft could not be generated:') ?></strong>
+                <?= e($draftError) ?>
+            </div>
+        <?php endif ?>
+
+        <?php if ($draftOk && $draftNarrative !== '') : ?>
+            <div class="potts-life-story__ai-draft mt-3">
+                <div class="potts-life-story__ai-published-heading">
+                    <div>
+                        <p class="potts-life-story__ai-kicker"><?= I18N::translate('Unpublished draft') ?></p>
+                        <h4><?= I18N::translate('Review this AI life story') ?></h4>
+                    </div>
+                    <span class="potts-life-story__ai-badge"><?= I18N::translate('Draft') ?></span>
+                </div>
+
+                <div class="potts-life-story__ai-narrative">
+                    <?php foreach ($draftParagraphs as $paragraph) : ?>
+                        <p><?= e(trim((string) preg_replace('/\s*\n\s*/u', ' ', $paragraph))) ?></p>
+                    <?php endforeach ?>
+                </div>
+
+                <?php if ($aiNarrativeAdmin && str_contains(mb_strtolower((string) ($aiDraft['provider'] ?? '')), 'chatgpt')) : ?>
+                    <div class="potts-life-story__chatgpt-step mt-3 mb-3">
+                        <p class="potts-life-story__chatgpt-step-title"><?= I18N::translate('Edit this validated ChatGPT draft before publishing') ?></p>
+                        <p class="small text-muted"><?= I18N::translate('You can revise wording, paragraphing or emphasis here. Any edited version must pass the same current webtrees evidence checks again before it can be published. Historical-context references already attached to this draft are retained.') ?></p>
+                        <?php if ($draftEditError !== '') : ?>
+                            <div class="alert alert-danger py-2" role="alert">
+                                <strong><?= I18N::translate('Edited draft did not pass validation:') ?></strong> <?= e($draftEditError) ?>
+                            </div>
+                        <?php endif ?>
+                        <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'AiNarrativeDraftEdit', 'tree' => $individual->tree()->name()])) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                            <label class="form-label" for="potts-ai-draft-edit"><?= I18N::translate('Editable biography draft') ?></label>
+                            <textarea id="potts-ai-draft-edit" name="edited_narrative" class="form-control potts-life-story__chatgpt-textarea" rows="14" required><?= e($draftEditText !== '' ? $draftEditText : $draftNarrative) ?></textarea>
+                            <button type="submit" class="btn btn-outline-success mt-2"><?= I18N::translate('Edit and revalidate draft') ?></button>
+                        </form>
+                    </div>
+                <?php endif ?>
+
+                <?php if (trim((string) ($aiDraft['provider'] ?? '')) !== '') : ?>
+                    <p class="text-muted mb-2"><?= I18N::translate('Generated using %s', e((string) $aiDraft['provider'])) ?></p>
+                <?php endif ?>
+
+                <?php if ($draftHistoricalSources !== []) : ?>
+                    <details class="potts-life-story__historical-sources mb-3">
+                        <summary><?= I18N::translate('Historical context sources to publish (%s)', I18N::number(count($draftHistoricalSources))) ?></summary>
+                        <ul class="small mt-2 mb-0">
+                            <?php foreach ($draftHistoricalSources as $historicalSource) : ?>
+                                <?php if (!is_array($historicalSource)) { continue; } ?>
+                                <?php
+                                $historicalClaim = trim((string) ($historicalSource['claim'] ?? ''));
+                                $historicalTitle = trim((string) ($historicalSource['source'] ?? ''));
+                                $historicalUrl = trim((string) ($historicalSource['url'] ?? ''));
+                                ?>
+                                <?php if ($historicalClaim !== '' && $historicalTitle !== '' && filter_var($historicalUrl, FILTER_VALIDATE_URL) !== false) : ?>
+                                    <li class="mb-2"><?= e($historicalClaim) ?> — <a href="<?= e($historicalUrl) ?>" target="_blank" rel="noopener noreferrer"><?= e($historicalTitle) ?></a></li>
+                                <?php endif ?>
+                            <?php endforeach ?>
+                        </ul>
+                    </details>
+                <?php endif ?>
+
+                <?php if ($aiNarrativeAdmin && $aiPublicationSupported && preg_match('/^[a-f0-9]{64}$/', strtolower($draftFingerprint)) === 1) : ?>
+                    <form method="post" action="<?= e($moduleActionUrl(['module' => $moduleName, 'action' => 'AiNarrativePublish', 'tree' => $individual->tree()->name()])) ?>" class="potts-life-story__ai-publish">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="xref" value="<?= e($individual->xref()) ?>">
+                        <button type="submit" class="btn btn-success">
+                            <?= $aiPublishedNarrative === null ? I18N::translate('Approve and publish this story') : I18N::translate('Replace approved story with this draft') ?>
+                        </button>
+                        <span class="potts-life-story__ai-publish-help"><?= I18N::translate('The draft remains outside the GEDCOM. Publication is allowed only if the current privacy-relevant genealogy and source evidence fingerprint still matches this generated version.') ?></span>
+                    </form>
+                <?php elseif ($aiNarrativeAdmin) : ?>
+                    <div class="alert alert-warning mt-3 mb-0" role="alert">
+                        <?= I18N::translate('This draft cannot be published because a valid evidence fingerprint was not returned. Potts AI Genealogy Assistant 0.1.0-alpha.28 or later is required.') ?>
+                    </div>
+                <?php endif ?>
+            </div>
+        <?php endif ?>
+
+        <?php if ($aiNarrativeAvailable && ($aiPublishedNarrative === null || $draftOk || $draftError !== '')) : ?>
+            <p class="potts-life-story__ai-note"><?= I18N::translate('Generated drafts remain temporary until an administrator approves them. The manual ChatGPT workflow may also use separately sourced historical setting; those external references are stored apart from the genealogy evidence.') ?></p>
+        <?php endif ?>
+
+        <?php if ($aiPublishedNarrative === null && !$aiNarrativeAvailable && $aiNarrativePanelVisible) : ?>
+            <div class="potts-life-story__ai-intro potts-life-story__ai-intro--diagnostic">
+                <div>
+                    <p class="potts-life-story__ai-kicker"><?= I18N::translate('Potts AI Genealogy Assistant') ?></p>
+                    <h3 id="potts-ai-biography-title"><?= I18N::translate('Read this life as a story') ?></h3>
+                    <p><?= I18N::translate('The AI story panel is installed, but generation is not currently ready for this person.') ?></p>
+                </div>
+                <span class="potts-life-story__ai-badge potts-life-story__ai-badge--warning"><?= I18N::translate('Needs attention') ?></span>
+            </div>
+            <div class="alert alert-warning potts-life-story__ai-diagnostic" role="alert">
+                <strong><?= I18N::translate('AI Biography status:') ?></strong>
+                <?= e($aiNarrativeReadinessMessage) ?>
+                <?php if ($aiNarrativeAdmin) : ?>
+                    <small><?= I18N::translate('Status code: %s', e($aiNarrativeReadiness)) ?></small>
+                <?php endif ?>
+            </div>
+        <?php endif ?>
+    </section>
+<?php endif ?>
+
+<?php if ($aiNarrativeAdmin && $chatGptPackageOk && $chatGptPrompt !== '') : ?>
+<script data-potts-chatgpt-biography>
+document.addEventListener('click', async function (event) {
+    const button = event.target.closest('#potts-chatgpt-copy');
+    if (!button) {
+        return;
+    }
+
+    const textarea = document.getElementById('potts-chatgpt-prompt');
+    const status = document.getElementById('potts-chatgpt-copy-status');
+    if (!textarea) {
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(textarea.value);
+        if (status) {
+            status.textContent = <?= json_encode(I18N::translate('Copied. Paste this into ChatGPT.'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
+        }
+    } catch (error) {
+        textarea.focus();
+        textarea.select();
+        if (status) {
+            status.textContent = <?= json_encode(I18N::translate('Select the text and copy it manually.'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
+        }
+    }
+});
+</script>
+<?php endif ?>
