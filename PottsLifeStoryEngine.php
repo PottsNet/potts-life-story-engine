@@ -45,7 +45,7 @@ final class PottsLifeStoryEngine extends AbstractModule implements ModuleTabInte
     use ModuleCustomTrait;
     use ModuleConfigTrait;
 
-    private const VERSION = '1.0.0-rc.26';
+    private const VERSION = '1.0.0-rc.27';
 
     private MediaClassifier $mediaClassifier;
     private EventClassifier $classifier;
@@ -1238,26 +1238,12 @@ final class PottsLifeStoryEngine extends AbstractModule implements ModuleTabInte
         ) {
             $guard = strtolower(trim((string) ($record['public_display_override_guard'] ?? '')));
             $guardVersion = (int) ($record['public_display_override_guard_version'] ?? 0);
-
-            if ($guardVersion >= 1 && preg_match('/^[a-f0-9]{64}$/', $guard) === 1) {
-                $currentGuard = $this->publicOverrideEvidenceGuard($individual);
-                if (preg_match('/^[a-f0-9]{64}$/', $currentGuard) === 1 && hash_equals($guard, $currentGuard)) {
-                    return ['record' => $record, 'visible' => true, 'status' => 'public-override'];
-                }
-            } else {
-                // Backward compatibility for an override explicitly granted in
-                // rc.24. It did not yet have the raw evidence guard. Honour that
-                // administrator decision when it is still bound to this exact
-                // approved story. The administrator UI invites refreshing it onto
-                // the guarded rc.25 format.
-                $legacyOverrideFingerprint = strtolower(trim((string) ($record['public_display_override_evidence_fingerprint'] ?? '')));
-                $approvedFingerprint = strtolower(trim((string) ($record['evidence_fingerprint'] ?? '')));
-                if (preg_match('/^[a-f0-9]{64}$/', $legacyOverrideFingerprint) === 1
-                    && preg_match('/^[a-f0-9]{64}$/', $approvedFingerprint) === 1
-                    && hash_equals($approvedFingerprint, $legacyOverrideFingerprint)
-                ) {
-                    return ['record' => $record, 'visible' => true, 'status' => 'public-override-legacy'];
-                }
+            $currentGuard = $guardVersion >= 1 && preg_match('/^[a-f0-9]{64}$/', $guard) === 1
+                ? $this->publicOverrideEvidenceGuard($individual)
+                : '';
+            $overrideStatus = $this->publicOverrideGuardStatus($record, $currentGuard);
+            if ($overrideStatus !== null) {
+                return ['record' => $record, 'visible' => true, 'status' => $overrideStatus];
             }
         }
 
@@ -1272,6 +1258,34 @@ final class PottsLifeStoryEngine extends AbstractModule implements ModuleTabInte
         }
 
         return ['record' => $record, 'visible' => false, 'status' => 'hidden'];
+    }
+
+    /**
+     * Match a guarded override without falling back to legacy approval for a
+     * malformed or missing guard on a record that already has a guard version.
+     */
+    private function publicOverrideGuardStatus(array $record, string $currentGuard): ?string
+    {
+        $guard = strtolower(trim((string) ($record['public_display_override_guard'] ?? '')));
+        $guardVersion = (int) ($record['public_display_override_guard_version'] ?? 0);
+        if ($guardVersion >= 1) {
+            return preg_match('/^[a-f0-9]{64}$/', $guard) === 1
+                && preg_match('/^[a-f0-9]{64}$/', $currentGuard) === 1
+                && hash_equals($guard, $currentGuard)
+                    ? 'public-override'
+                    : null;
+        }
+        // Only a genuine pre-guard record is eligible for rc.24 compatibility.
+        if ($guardVersion !== 0 || $guard !== '') {
+            return null;
+        }
+        $legacy = strtolower(trim((string) ($record['public_display_override_evidence_fingerprint'] ?? '')));
+        $approved = strtolower(trim((string) ($record['evidence_fingerprint'] ?? '')));
+        return preg_match('/^[a-f0-9]{64}$/', $legacy) === 1
+            && preg_match('/^[a-f0-9]{64}$/', $approved) === 1
+            && hash_equals($approved, $legacy)
+                ? 'public-override-legacy'
+                : null;
     }
 
     /**

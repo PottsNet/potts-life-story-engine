@@ -1,3 +1,7 @@
+# Potts Biography 1.0.0-rc.27
+
+Privacy maintenance candidate: a malformed or missing guard on an already guarded public override can no longer fall back to the legacy override. Also includes the rc.26 validated-draft editor and earlier fixes below. Requires a separate functional test with Potts AI Genealogy Assistant before a stable release.
+
 # Potts Biography 1.0.0-rc.26
 
 ## Validated draft editing

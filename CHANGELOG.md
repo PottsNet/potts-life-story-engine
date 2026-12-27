@@ -1,3 +1,7 @@
+## 1.0.0-rc.27 — 27 December 2026
+
+- Guarded public overrides fail closed if the guard is missing, malformed or changed; genuine unguarded rc.24 overrides retain their existing exact-story compatibility.
+
 ## 1.0.0-rc.26 — 10 September 2026
 
 - Adds an administrator-only editor for validated manual ChatGPT Biography drafts before publication.

@@ -2,7 +2,7 @@
 
 Potts Biography is a privacy-aware individual-page tab for webtrees. It transforms the genealogy records visible to each visitor into a readable, illustrated life story with chapters, ages, historical context, research notes and intelligently placed media.
 
-**Release:** 1.0.0-rc.23  
+**Release candidate:** 1.0.0-rc.27  
 **Compatibility:** webtrees 2.2.x  
 **PHP:** the same supported PHP versions as the installed webtrees 2.2 release
 
