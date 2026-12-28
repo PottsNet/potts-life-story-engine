@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/release-request.json'
       - '.github/workflows/release.yml'
+      - 'latest-version.txt'
+      - 'README.md'
       - 'tests/**'
       - 'module.php'
       - 'composer.json'
@@ -55,6 +57,15 @@ jobs:
               php tests/release-regression.php
             )
           done
+      - name: Validate normal update feed against published GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(cat latest-version.txt)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          gh release view "v$version" --json tagName,isDraft,isPrerelease | jq -e --arg tag "v$version" '.tagName == $tag and .isDraft == false and .isPrerelease == false'
       - name: Build and validate installation ZIP
         id: build
         shell: bash
@@ -150,12 +161,13 @@ jobs:
           (cd verified && sha256sum -c "$ARCHIVE.sha256")
           cmp "dist/$ARCHIVE" "verified/$ARCHIVE"
           cmp "dist/$ARCHIVE.sha256" "verified/$ARCHIVE.sha256"
-      - name: Advance alpha or stable update feed only after publication
+      - name: Advance normal update feed only after regular release publication
         shell: bash
         run: |
           set -euo pipefail
-          # On an alpha-only project, advertise the published alpha; never replace a stable feed with an alpha.
-          if [[ "$PRERELEASE" = true && -f latest-version.txt ]] && ! grep -q -- '-' latest-version.txt; then exit 0; fi
+          # Normal webtrees/CMM clients must not be offered pre-releases.
+          # Test builds remain available through the GitHub Releases page.
+          if [[ "$PRERELEASE" = true ]]; then exit 0; fi
           printf '%s\n' "$VERSION" > latest-version.txt
           if git ls-files --error-unmatch latest-version.txt >/dev/null 2>&1 && git diff --quiet -- latest-version.txt; then exit 0; fi
           git config user.name 'github-actions[bot]'

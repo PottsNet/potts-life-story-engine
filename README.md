@@ -8,6 +8,10 @@ Potts Biography is a privacy-aware individual-page tab for webtrees. It transfor
 
 The internal module folder and PHP namespace remain `potts_life_story_engine` and `PottsLifeStoryEngine` so existing installations can upgrade without creating a second module or losing their tab settings.
 
+## Update channels
+
+The webtrees and Custom Module Manager update feed (`latest-version.txt`) follows the most recent **regular release** on GitHub, currently `1.0.0-rc.6`. This historical release has an RC version number but is published as a regular release. The newer `1.0.0-rc.27` remains a GitHub pre-release for opt-in testing; download its installation ZIP manually from [Releases](https://github.com/PottsNet/potts-life-story-engine/releases). Existing installations of that newer candidate do not need to downgrade. Future pre-releases do not advance the regular update feed.
+
 ## Highlights
 
 - Readable chapters generated from visible GEDCOM facts
