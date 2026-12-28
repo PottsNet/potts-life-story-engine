@@ -7,6 +7,7 @@ on:
       - '.github/workflows/release.yml'
       - 'tests/**'
       - 'module.php'
+      - 'composer.json'
       - 'src/**'
       - 'resources/**'
   push:
@@ -40,14 +41,20 @@ jobs:
         run: |
           set -euo pipefail
           while IFS= read -r -d '' file; do php -l "$file"; done < <(find . -type f \( -name '*.php' -o -name '*.phtml' \) -print0)
-      - name: Load against official webtrees 2.2.7
+      - name: Load and test against official webtrees 2.2.7 and 2.2.8
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --show-error --silent --location --retry 3 https://github.com/fisharebest/webtrees/releases/download/2.2.7/webtrees-2.2.7.zip -o "$RUNNER_TEMP/webtrees.zip"
-          unzip -q "$RUNNER_TEMP/webtrees.zip" -d "$RUNNER_TEMP/webtrees-release"
-          php -r 'require getenv("RUNNER_TEMP") . "/webtrees-release/webtrees/vendor/autoload.php"; $module = require "module.php"; if (!$module instanceof \Fisharebest\Webtrees\Module\ModuleCustomInterface) { throw new \RuntimeException("Module failed to load"); } $expected = json_decode(file_get_contents(".github/release-request.json"), true, 512, JSON_THROW_ON_ERROR)["version"]; if ($module->customModuleVersion() !== $expected) { throw new \RuntimeException("Version mismatch"); } echo "webtrees 2.2.7 loaded module " . $expected . PHP_EOL;'
-          php tests/release-regression.php
+          for test_version in 2.2.7 2.2.8; do
+            (
+              export RUNNER_TEMP="$RUNNER_TEMP/webtrees-$test_version"
+              mkdir -p "$RUNNER_TEMP"
+              curl --fail --show-error --silent --location --retry 3 https://github.com/fisharebest/webtrees/releases/download/${test_version}/webtrees-${test_version}.zip -o "$RUNNER_TEMP/webtrees.zip"
+              unzip -q "$RUNNER_TEMP/webtrees.zip" -d "$RUNNER_TEMP/webtrees-release"
+              php -r 'require getenv("RUNNER_TEMP") . "/webtrees-release/webtrees/vendor/autoload.php"; $module = require "module.php"; if (!$module instanceof \Fisharebest\Webtrees\Module\ModuleCustomInterface) { throw new \RuntimeException("Module failed to load"); } $expected = json_decode(file_get_contents(".github/release-request.json"), true, 512, JSON_THROW_ON_ERROR)["version"]; if ($module->customModuleVersion() !== $expected) { throw new \RuntimeException("Version mismatch"); } echo "webtrees loaded module " . $expected . PHP_EOL;'
+              php tests/release-regression.php
+            )
+          done
       - name: Build and validate installation ZIP
         id: build
         shell: bash
@@ -68,7 +75,7 @@ jobs:
           from pathlib import Path
           import shutil
           root = Path('dist/potts_life_story_engine')
-          files = ["CHANGELOG.md","INSTALL.md","LICENSE","PRIVACY.md","PottsLifeStoryEngine.php","README.md","RELEASE_NOTES.md","SECURITY.md","TESTING.md","TRANSLATING.md","module.php","resources/css/life-story.css","resources/lang/README.md","resources/views/admin.phtml","resources/views/ai-biography.phtml","resources/views/tab.phtml","src/EventClassifier.php","src/HistoricalContextBuilder.php","src/HistoricalContextItem.php","src/HistoricalFactsProvider.php","src/LifeStory.php","src/LifeStoryBuilder.php","src/MediaClassification.php","src/MediaClassifier.php","src/MediaContext.php","src/MediaContextResolver.php","src/MediaPlacementEngine.php","src/MediaPlacementResult.php","src/MediaRenderer.php","src/NameResolver.php","src/NarrativeBuilder.php","src/NoteExtractor.php","src/StoryChapter.php","src/StoryEvent.php","src/StoryGroup.php","src/StoryNote.php","src/StoryProfile.php","src/TimelineFactFilter.php"]
+          files = ["composer.json","CHANGELOG.md","INSTALL.md","LICENSE","PRIVACY.md","PottsLifeStoryEngine.php","README.md","RELEASE_NOTES.md","SECURITY.md","TESTING.md","TRANSLATING.md","module.php","resources/css/life-story.css","resources/lang/README.md","resources/views/admin.phtml","resources/views/ai-biography.phtml","resources/views/tab.phtml","src/EventClassifier.php","src/HistoricalContextBuilder.php","src/HistoricalContextItem.php","src/HistoricalFactsProvider.php","src/LifeStory.php","src/LifeStoryBuilder.php","src/MediaClassification.php","src/MediaClassifier.php","src/MediaContext.php","src/MediaContextResolver.php","src/MediaPlacementEngine.php","src/MediaPlacementResult.php","src/MediaRenderer.php","src/NameResolver.php","src/NarrativeBuilder.php","src/NoteExtractor.php","src/StoryChapter.php","src/StoryEvent.php","src/StoryGroup.php","src/StoryNote.php","src/StoryProfile.php","src/TimelineFactFilter.php"]
           for file in files:
               source = Path(file)
               assert source.is_file() and not source.is_symlink(), file
@@ -82,15 +89,17 @@ jobs:
           find dist/potts_life_story_engine -exec touch -t 200001010000 {} +
           (cd dist && TZ=UTC zip -Xqr "$archive" potts_life_story_engine && sha256sum "$archive" > "$archive.sha256")
           python3 - "$version" "$archive" <<'PY'
-          import sys, zipfile
+          import json, sys, zipfile
           version, archive = sys.argv[1:]
           root = 'potts_life_story_engine/'
-          expected = {root + name for name in ["CHANGELOG.md","INSTALL.md","LICENSE","PRIVACY.md","PottsLifeStoryEngine.php","README.md","RELEASE_NOTES.md","SECURITY.md","TESTING.md","TRANSLATING.md","module.php","resources/css/life-story.css","resources/lang/README.md","resources/views/admin.phtml","resources/views/ai-biography.phtml","resources/views/tab.phtml","src/EventClassifier.php","src/HistoricalContextBuilder.php","src/HistoricalContextItem.php","src/HistoricalFactsProvider.php","src/LifeStory.php","src/LifeStoryBuilder.php","src/MediaClassification.php","src/MediaClassifier.php","src/MediaContext.php","src/MediaContextResolver.php","src/MediaPlacementEngine.php","src/MediaPlacementResult.php","src/MediaRenderer.php","src/NameResolver.php","src/NarrativeBuilder.php","src/NoteExtractor.php","src/StoryChapter.php","src/StoryEvent.php","src/StoryGroup.php","src/StoryNote.php","src/StoryProfile.php","src/TimelineFactFilter.php","latest-version.txt"]}
+          expected = {root + name for name in ["composer.json","CHANGELOG.md","INSTALL.md","LICENSE","PRIVACY.md","PottsLifeStoryEngine.php","README.md","RELEASE_NOTES.md","SECURITY.md","TESTING.md","TRANSLATING.md","module.php","resources/css/life-story.css","resources/lang/README.md","resources/views/admin.phtml","resources/views/ai-biography.phtml","resources/views/tab.phtml","src/EventClassifier.php","src/HistoricalContextBuilder.php","src/HistoricalContextItem.php","src/HistoricalFactsProvider.php","src/LifeStory.php","src/LifeStoryBuilder.php","src/MediaClassification.php","src/MediaClassifier.php","src/MediaContext.php","src/MediaContextResolver.php","src/MediaPlacementEngine.php","src/MediaPlacementResult.php","src/MediaRenderer.php","src/NameResolver.php","src/NarrativeBuilder.php","src/NoteExtractor.php","src/StoryChapter.php","src/StoryEvent.php","src/StoryGroup.php","src/StoryNote.php","src/StoryProfile.php","src/TimelineFactFilter.php","latest-version.txt"]}
           with zipfile.ZipFile('dist/' + archive) as z:
               assert z.testzip() is None
               assert {n for n in z.namelist() if not n.endswith('/')} == expected
               assert z.read(root + 'latest-version.txt').decode().strip() == version
               assert z.read(root + 'module.php') == open('module.php', 'rb').read()
+              assert z.read(root + 'composer.json') == open('composer.json', 'rb').read()
+              assert json.loads(z.read(root + 'composer.json'))['type'] == 'webtrees-module'
           PY
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
