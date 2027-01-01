@@ -43,11 +43,11 @@ jobs:
         run: |
           set -euo pipefail
           while IFS= read -r -d '' file; do php -l "$file"; done < <(find . -type f \( -name '*.php' -o -name '*.phtml' \) -print0)
-      - name: Load and test against official webtrees 2.2.7 and 2.2.8
+      - name: Load and test against official webtrees 2.2.7, 2.2.8 and 2.2.9
         shell: bash
         run: |
           set -euo pipefail
-          for test_version in 2.2.7 2.2.8; do
+          for test_version in 2.2.7 2.2.8 2.2.9; do
             (
               export RUNNER_TEMP="$RUNNER_TEMP/webtrees-$test_version"
               mkdir -p "$RUNNER_TEMP"
